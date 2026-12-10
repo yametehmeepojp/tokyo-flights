@@ -1,0 +1,64 @@
+{
+  "origin": "TYO",
+  "origin_name": "东京",
+  "currency": "jpy",
+  "months_ahead": 6,
+  "stay_min_days": 5,
+  "stay_max_days": 15,
+  "holiday_lookahead_days": 242,
+  "jp_days_off": [
+    "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+    "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-22", "2027-04-29",
+    "2027-05-03", "2027-05-04", "2027-05-05", "2027-07-19", "2027-08-11",
+    "2027-09-20", "2027-09-23", "2027-10-11", "2027-11-03", "2027-11-23"
+  ],
+  "holidays": [
+    {"name": "元旦（年末年始）", "start": "2026-12-30", "end": "2027-01-03", "confirmed": true,
+     "lead_max_days": 4, "return_offsets": [-1, 0, 1], "leave_max_days": 10, "dest": "all"},
+    {"name": "春节", "eve": "2027-02-05", "confirmed": true, "return_offsets": [-1, 0, 1], "leave_max_days": 10, "dest": ["DLC", "SHE"]},
+    {"name": "五一（GW）", "start": "2027-05-01", "end": "2027-05-05", "confirmed": true,
+     "lead_max_days": 3, "return_offsets": [-1, 0, 1], "leave_max_days": 10, "dest": "all"},
+    {"name": "十一（国庆）", "start": "2027-10-01", "end": "2027-10-07", "confirmed": false,
+     "lead_max_days": 7, "return_offsets": [-1, 0, 1], "leave_max_days": 10, "dest": ["DLC", "SHE"]}
+  ],
+  "fixed": [
+    {"code": "DLC", "name": "大连"},
+    {"code": "SHE", "name": "沈阳"},
+    {"code": "HKG", "name": "香港"}
+  ],
+  "regions": [
+    {
+      "name": "台湾",
+      "countries": ["TW"],
+      "probe": ["TPE", "KHH", "RMQ"]
+    },
+    {
+      "name": "新加坡",
+      "countries": ["SG"],
+      "probe": ["SIN"]
+    },
+    {
+      "name": "马来西亚",
+      "countries": ["MY"],
+      "probe": ["KUL", "PEN", "BKI", "LGK"]
+    },
+    {
+      "name": "北海道",
+      "cities": ["SPK", "HKD", "AKJ", "KUH", "MMB", "OBO", "WKJ", "SHB", "OIR", "RIS", "OKD"],
+      "probe": ["SPK", "HKD", "AKJ", "KUH", "MMB", "OBO"]
+    },
+    {
+      "name": "冲绳",
+      "cities": ["OKA", "ISG", "MMY", "UEO", "KTD", "MMD", "OGN", "TRA", "KJP", "SHI", "AGJ"],
+      "probe": ["OKA", "ISG", "MMY"]
+    }
+  ],
+  "city_names": {
+    "DLC": "大连", "SHE": "沈阳", "HKG": "香港",
+    "TPE": "台北", "TSA": "台北(松山)", "KHH": "高雄", "RMQ": "台中", "TNN": "台南", "HUN": "花莲", "MZG": "澎湖", "KNH": "金门",
+    "SIN": "新加坡",
+    "KUL": "吉隆坡", "PEN": "槟城", "BKI": "亚庇", "LGK": "兰卡威", "KCH": "古晋", "JHB": "新山", "MYY": "美里", "TWU": "斗湖", "SDK": "山打根", "IPH": "怡保", "KBR": "哥打巴鲁", "KUA": "关丹", "MKZ": "马六甲",
+    "SPK": "札幌", "HKD": "函馆", "AKJ": "旭川", "KUH": "钏路", "MMB": "女满别", "OBO": "带广", "WKJ": "稚内", "SHB": "中标津", "OIR": "奥尻", "RIS": "利尻", "OKD": "札幌(丘珠)",
+    "OKA": "那霸", "ISG": "石垣", "MMY": "宫古", "UEO": "久米岛", "KTD": "北大东", "MMD": "南大东", "OGN": "与那国", "TRA": "多良间", "KJP": "庆良间", "SHI": "下地岛", "AGJ": "粟国"
+  }
+}
