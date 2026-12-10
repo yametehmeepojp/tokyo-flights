@@ -5,6 +5,8 @@
   "months_ahead": 6,
   "stay_min_days": 5,
   "stay_max_days": 15,
+  "direct_only": true,
+  "airline_names": {"TW": "T'way Air"},
   "holiday_lookahead_days": 242,
   "jp_days_off": [
     "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",

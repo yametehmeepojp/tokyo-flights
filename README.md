@@ -17,7 +17,10 @@ GitHub Actions 每天日本时间 7:00、12:00、19:00 运行，调用 Travelpay
 - 元旦、GW、十一：填 `start`、`end`。去程最早为 `start` 前 `lead_max_days` 天，返程为 `end` 加 `return_offsets`。十一在国务院公布放假安排后修改，改完把 `confirmed` 设为 `true`（`false` 的长假在页面上标「日期待确认」）。
 - `jp_days_off`：日本的公休日和公司的年末年始假期（例：12/30、12/31），用来计算请假天数。每年补上下一年的日期。
 
-条件：停留 5〜15 天、未来 6 个月、1 名成人、日元。修改 `config.json` 即可调整。
+条件：停留 5〜15 天、未来 6 个月、1 名成人、日元、只看去回都直飞（`direct_only`）。修改 `config.json` 即可调整。
+
+- `airline_names`：公开航空公司表里名字有误的代码，在这里写正确名字（例：`TW` → `T'way Air`）。
+- 仓库连续 60 天没有提交，定时任务会被 GitHub 停用。workflow 在最后一次提交超过 30 天时会自动提交 `.keepalive` 文件，防止被停用。
 
 ## 初次设置
 

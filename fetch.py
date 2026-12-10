@@ -138,6 +138,21 @@ def keep(o: dict, today: date, end: date, smin: int, smax: int) -> bool:
     return today <= d1 <= end and smin <= stay <= smax
 
 
+def is_direct(o: dict) -> bool:
+    return o["transfers"] == 0 and o["rtransfers"] == 0
+
+
+def direct_ok(o: dict, cfg: dict) -> bool:
+    """direct_only 时只留去回都直飞的报价（API 的 direct 参数之外再在本地过滤一次）。"""
+    return not cfg.get("direct_only") or is_direct(o)
+
+
+def api_base(cfg: dict) -> dict:
+    return {"origin": cfg["origin"], "currency": cfg["currency"], "one_way": "false",
+            "direct": "true" if cfg.get("direct_only") else "false",
+            "sorting": "price", "unique": "false"}
+
+
 def month_pairs(months: list[str]) -> list[tuple[str, str]]:
     """停留最多 15 天 → 返程在去程当月或次月。"""
     return [(m, r) for m in months for r in (m, next_month(m))]
@@ -147,8 +162,7 @@ def collect(cfg: dict, token: str, today: date) -> list[dict]:
     months = month_list(today, cfg["months_ahead"])
     end = today + timedelta(days=31 * cfg["months_ahead"])
     pairs = month_pairs(months)
-    base = {"origin": cfg["origin"], "currency": cfg["currency"], "one_way": "false",
-            "direct": "false", "sorting": "price", "unique": "false"}
+    base = api_base(cfg)
     targets = [f["code"] for f in cfg["fixed"]]
     for rg in cfg["regions"]:
         targets += rg.get("probe", [])
@@ -169,7 +183,8 @@ def collect(cfg: dict, token: str, today: date) -> list[dict]:
     seen, offers = set(), []
     for it in raw:
         o = normalize(it, today)
-        if not o or not keep(o, today, end, cfg["stay_min_days"], cfg["stay_max_days"]):
+        if (not o or not direct_ok(o, cfg)
+                or not keep(o, today, end, cfg["stay_min_days"], cfg["stay_max_days"])):
             continue
         k = (o["dest"], o["d1"], o["d2"], o["price"], o["airline"])
         if k not in seen:
@@ -243,8 +258,7 @@ def holiday_match(o: dict, h: dict, today: date, jp_off: set[str]) -> int | None
 
 def collect_holidays(cfg: dict, token: str, today: date) -> list[dict]:
     """长假票价高，按月查的前 100 条里排不进 → 按具体去程日单独查。"""
-    base = {"origin": cfg["origin"], "currency": cfg["currency"], "one_way": "false",
-            "direct": "false", "sorting": "price", "unique": "false"}
+    base = api_base(cfg)
     raw: list[dict] = []
     for h in cfg.get("holidays", []):
         if not holiday_visible(h, today, cfg["holiday_lookahead_days"]):
@@ -264,7 +278,7 @@ def collect_holidays(cfg: dict, token: str, today: date) -> list[dict]:
                         p["destination"] = code
                     raw += api_get(p, token)
                     time.sleep(SLEEP_SEC)
-    return [o for o in (normalize(it, today) for it in raw) if o]
+    return [o for o in (normalize(it, today) for it in raw) if o and direct_ok(o, cfg)]
 
 
 def build_holidays(cfg: dict, offers: list[dict], today: date, country_of: dict,
@@ -555,7 +569,7 @@ def render(model: dict) -> str:
 <title>东京往返机票</title><style>{CSS}</style></head>
 <body><main>
 <h1>{esc(cfg['origin_name'])}出发 往返机票最低价</h1>
-<div class="sub">更新于 {now}（日本时间）· 停留 {cfg['stay_min_days']}〜{cfg['stay_max_days']} 天 · 未来 {cfg['months_ahead']} 个月 · 1 名成人 · 含税参考价</div>
+<div class="sub">更新于 {now}（日本时间）· 停留 {cfg['stay_min_days']}〜{cfg['stay_max_days']} 天 · 未来 {cfg['months_ahead']} 个月 · 1 名成人{' · 仅直飞' if cfg.get('direct_only') else ''} · 含税参考价</div>
 <div class="tabs">
 <input type="radio" name="t" id="t1" checked><label for="t1">指定城市</label>
 <input type="radio" name="t" id="t2"><label for="t2">推荐目的地</label>
@@ -629,7 +643,7 @@ def main(argv=None) -> int:
     today = now.date()
 
     if args.mock:
-        offers = mock_offers(cfg, today)
+        offers = [o for o in mock_offers(cfg, today) if direct_ok(o, cfg)]
         country_of = {"TSA": "TW", "KCH": "MY"}
         city_en, airline_name = {}, {"NH": "全日空", "JL": "日航", "MM": "乐桃", "CX": "国泰",
                                      "CI": "中华航空", "D7": "亚航X", "TR": "酷航"}
@@ -650,6 +664,8 @@ def main(argv=None) -> int:
             return 1
     if args.mock:
         hol_offers = mock_holiday_offers(cfg, today)
+    # 公开航空公司表里有重复代码（停运公司），名字会取错 → config 优先
+    airline_name.update(cfg.get("airline_names", {}))
 
     model = build_model(cfg, offers, today, now, country_of, city_en, airline_name, hol_offers)
     out = Path(args.out)
