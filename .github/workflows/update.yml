@@ -33,6 +33,27 @@ jobs:
         with:
           path: site
 
+  keepalive:
+    # 仓库连续 60 天没有提交，定时任务会被停用 → 最后一次提交超过 30 天就自动提交一次
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit keepalive if idle 30+ days
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 30 ]; then
+            date -u +%Y-%m-%dT%H:%M:%SZ > .keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .keepalive
+            git commit -m "keepalive"
+            git push
+          fi
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
