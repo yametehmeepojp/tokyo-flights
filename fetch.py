@@ -434,7 +434,8 @@ def offer_line(o: dict, airline_name: dict) -> str:
             f'<div class="meta">{esc(meta)}</div><div class="links">{lk}</div>')
 
 
-def month_chips(card: dict, months: list[str]) -> str:
+def month_chips(card: dict, months: list[str], sel: str) -> str:
+    """点月份格子 → 卡片上方切换成该月最低价的日期和链接（JS 见 SCRIPT）。"""
     cells = []
     prices = [o["price"] for o in card["by_month"].values()]
     low = min(prices) if prices else None
@@ -443,9 +444,10 @@ def month_chips(card: dict, months: list[str]) -> str:
         label = f"{int(ym[5:7])}月"
         if o:
             cls = "chip low" if o["price"] == low else "chip"
-            url = links(o)[0][1]
-            cells.append(f'<a class="{cls}" href="{esc(url)}" target="_blank" rel="noopener" '
-                         f'title="{md(o["d1"])}→{md(o["d2"])}"><b>{label}</b>{yen(o["price"])}</a>')
+            if ym == sel:
+                cls += " on"
+            cells.append(f'<button type="button" class="{cls}" data-m="{ym}" data-p="{yen(o["price"])}">'
+                         f'<b>{label}</b>{yen(o["price"])}</button>')
         else:
             cells.append(f'<span class="chip none"><b>{label}</b>—</span>')
     return f'<div class="chips">{"".join(cells)}</div>'
@@ -459,8 +461,14 @@ def card_html(c: dict, months: list[str], airline_name: dict) -> str:
                 f'<div class="meta">近期没有人搜过这条航线，点下面的链接看实时价。</div>'
                 f'{generic_links(c["code"])}</div>')
     o = c["best"]
+    sel = o["d1"][:7]
+    # 最低价的去程月可能在月份格子范围外 → 默认显示的一定是 best
+    by_m = dict(c["by_month"], **{sel: o})
+    opts = "".join(
+        f'<div class="opt" data-m="{ym}"{"" if ym == sel else " hidden"}>{offer_line(mo, airline_name)}</div>'
+        for ym, mo in sorted(by_m.items()))
     return (f'<div class="card">{head}<span class="price">{yen(o["price"])}</span></div>'
-            f'{offer_line(o, airline_name)}{month_chips(c, months)}{holiday_chips(c)}</div>')
+            f'{opts}{month_chips(c, months, sel)}{holiday_chips(c)}</div>')
 
 
 def holiday_chips(c: dict) -> str:
@@ -531,6 +539,10 @@ h2{font-size:16px;margin:18px 0 8px}
 .chip b{font-weight:500;color:var(--sub)}
 .chip.low{background:var(--low);color:var(--lowfg);border-color:transparent}
 .chip.none{color:var(--sub)}
+button.chip{font:inherit;font-size:12px;background:var(--card);cursor:pointer}
+button.chip.low{background:var(--low)}
+.chip.on{outline:2px solid var(--acc);outline-offset:-1px}
+[hidden]{display:none!important}
 .rank{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .rank .n{width:22px;color:var(--sub)}
 .rank .r{color:var(--sub);font-size:12px}
@@ -543,6 +555,18 @@ h2{font-size:16px;margin:18px 0 8px}
 #t4:checked~.p4{display:block}
 #t4:checked~label[for=t4]{background:var(--acc);color:#fff;border-color:var(--acc)}
 @media (max-width:480px){.chips{grid-template-columns:repeat(3,1fr)}}
+"""
+
+SCRIPT = """
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button.chip[data-m]');
+  if (!b) return;
+  var c = b.closest('.card');
+  c.querySelectorAll('.chip.on').forEach(function (x) { x.classList.remove('on'); });
+  b.classList.add('on');
+  c.querySelectorAll('.opt').forEach(function (x) { x.hidden = x.dataset.m !== b.dataset.m; });
+  c.querySelector('.price').textContent = b.dataset.p;
+});
 """
 
 
@@ -580,8 +604,8 @@ def render(model: dict) -> str:
 <section class="panel p3">{rank}</section>
 <section class="panel p4">{hols}</section>
 </div>
-<div class="note">价格来自 Aviasales 用户近几天的搜索缓存，不是实时价；下单前点链接确认。月份格子按去程月份取最低价，绿色为最低月份。本次共 {model['count']} 条有效报价。</div>
-</main></body></html>"""
+<div class="note">价格来自 Aviasales 用户近几天的搜索缓存，不是实时价；下单前点链接确认。月份格子按去程月份取最低价，绿色为最低月份，点格子可切换上面的日期和链接。本次共 {model['count']} 条有效报价。</div>
+</main><script>{SCRIPT}</script></body></html>"""
 
 
 # ---------------------------------------------------------------- 假数据

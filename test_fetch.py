@@ -162,6 +162,31 @@ class HolidayTest(unittest.TestCase):
         self.assertEqual(fetch.holiday_targets(CNY, cfg), ["DLC"])
 
 
+class CardTest(unittest.TestCase):
+    def card(self, offers, months):
+        s = fetch.summarize(offers, months)["TPE"]
+        return {"name": "台北", "code": "TPE", "discovered": False,
+                "best": s["best"], "by_month": s["by_month"]}
+
+    def test_month_switch(self):
+        jan = fetch.normalize(item(price=30000), TODAY)
+        feb = fetch.normalize(item(price=50000, departure_at="2027-02-10", return_at="2027-02-17"), TODAY)
+        h = fetch.card_html(self.card([jan, feb], ["2027-01", "2027-02"]), ["2027-01", "2027-02"], {})
+        self.assertIn('<div class="opt" data-m="2027-01">', h)          # 最低价月默认显示
+        self.assertIn('<div class="opt" data-m="2027-02" hidden>', h)
+        self.assertIn('class="chip low on" data-m="2027-01"', h)
+        self.assertIn('class="chip" data-m="2027-02" data-p="¥50,000"', h)
+        self.assertIn("ddate=2027-02-10", h)                             # 2 月的 Trip.com 链接
+
+    def test_best_outside_months(self):
+        jul = fetch.normalize(item(price=20000, departure_at="2027-07-01", return_at="2027-07-08"), TODAY)
+        jan = fetch.normalize(item(price=30000), TODAY)
+        h = fetch.card_html(self.card([jul, jan], ["2027-01"]), ["2027-01"], {})
+        self.assertIn('<div class="opt" data-m="2027-07">', h)
+        self.assertIn('<div class="opt" data-m="2027-01" hidden>', h)
+        self.assertNotIn(" on", h.split('class="chips"')[1].split("</div>")[0])
+
+
 class RenderTest(unittest.TestCase):
     def test_mock_page(self):
         import tempfile, os
