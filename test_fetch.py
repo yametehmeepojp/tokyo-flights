@@ -57,6 +57,25 @@ class NormalizeTest(unittest.TestCase):
         self.assertFalse(fetch.keep(past, TODAY, end, 5, 15))
 
 
+class DirectTest(unittest.TestCase):
+    def test_direct_ok(self):
+        both = fetch.normalize(item(return_transfers=0), TODAY)
+        ret1 = fetch.normalize(item(), TODAY)                       # 回程转 1 次
+        out1 = fetch.normalize(item(transfers=1, return_transfers=0), TODAY)
+        unknown = fetch.normalize(item(transfers=None, return_transfers=0), TODAY)
+        on, off = {"direct_only": True}, {}
+        self.assertTrue(fetch.direct_ok(both, on))
+        self.assertFalse(fetch.direct_ok(ret1, on))
+        self.assertFalse(fetch.direct_ok(out1, on))
+        self.assertFalse(fetch.direct_ok(unknown, on))
+        self.assertTrue(fetch.direct_ok(ret1, off))
+
+    def test_api_base(self):
+        cfg = {"origin": "TYO", "currency": "jpy"}
+        self.assertEqual(fetch.api_base(cfg)["direct"], "false")
+        self.assertEqual(fetch.api_base(dict(cfg, direct_only=True))["direct"], "true")
+
+
 class RegionTest(unittest.TestCase):
     def test_by_country_and_city(self):
         self.assertEqual(fetch.region_of("KHH", CFG, {"KHH": "TW"}), "台湾")
@@ -154,6 +173,8 @@ class RenderTest(unittest.TestCase):
         for word in ("大连", "沈阳", "香港", "新发现", "暂无缓存价", "最低价排行",
                      "元旦（年末年始）", "除夕 2/5(五)", "五一（GW）", "需请假"):
             self.assertIn(word, text)
+        self.assertIn("仅直飞", text)
+        self.assertNotIn("转1次", text)
 
 
 if __name__ == "__main__":
